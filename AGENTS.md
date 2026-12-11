@@ -2,7 +2,9 @@
 
 ## Environment
 - Engine: Godot 4.7.2 (.NET). Do not use Godot 3 APIs or literal GDScript method names.
-- Language: C# (.NET 9), `PascalCase` for methods/properties, signals as `[Signal] delegate void MyEventHandler(...)`.
+- Language: C# (.NET 9), `PascalCase` for methods/properties, `camelCase` (no leading `_`) for private fields, signals as `[Signal] delegate void MyEventHandler(...)`.
+- Use `var` when the type is obvious from the right-hand side; use explicit types for numeric literals/variables (`float` vs `double`) and non-obvious return values.
+- Reserve leading `_` on methods strictly for Godot `override` callbacks (`_Ready`, `_ExitTree`, `_Input`, `_Draw`); never invent custom `_` methods.
 - IDE: Rider. Do not reformat unrelated files.
 - Keep code and identifiers in English. Keep player-facing UI text in Spanish.
 - Reply in Spanish.
@@ -12,6 +14,8 @@
 - Put Godot glue in `src/Game/`.
 - Do not create or edit `.tscn` or `.tres` unless explicitly asked.
 - When asked to create a "scene", build the node hierarchy in C# under an existing root node and keep direct field references.
+- Compute board and tray rectangles from `GetViewportRect().Size` in one layout helper; share it between input hit-testing and `_Draw()`.
+- Do not hardcode `720x1280` positions; fill the full viewport background so `stretch/aspect = expand` never shows empty edges.
 - Prefer `_Draw()` over deep `Control` container trees.
 - Never invent `res://` asset paths; check existing files first.
 
