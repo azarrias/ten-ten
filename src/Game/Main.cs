@@ -42,8 +42,13 @@ public partial class Main : Node2D
     {
         if (@event is InputEventMouseMotion motion)
         {
-            hoverCell = CellAtPosition(motion.Position);
-            QueueRedraw();
+            Vector2I? newHover = selectedSlot >= 0 ? CellAtPosition(motion.Position) : null;
+            if (newHover != hoverCell)
+            {
+                hoverCell = newHover;
+                QueueRedraw();
+            }
+
             return;
         }
 
@@ -86,7 +91,8 @@ public partial class Main : Node2D
             return;
         }
 
-        score += board.Place(piece, origin.X, origin.Y) * 10 + 1;
+        int cleared = board.Place(piece, origin.X, origin.Y);
+        score += piece.Cells.Count + cleared * 10;
         tray[selectedSlot] = null;
         selectedSlot = -1;
 
@@ -110,9 +116,9 @@ public partial class Main : Node2D
         DrawRect(new Rect2(boardOrigin, new Vector2(boardSize, boardSize)), new Color(0.16f, 0.18f, 0.22f));
 
         var gridColor = new Color(0.25f, 0.28f, 0.34f);
-        for (var i = 0; i <= BoardState.GridSize; i++)
+        for (int i = 0; i <= BoardState.GridSize; i++)
         {
-            var offset = i * cellSize;
+            float offset = i * cellSize;
 
             DrawLine(
                 boardOrigin + new Vector2(offset, 0f),
@@ -131,9 +137,9 @@ public partial class Main : Node2D
 
         // Occupied cells.
         var filledColor = new Color(0.95f, 0.65f, 0.2f);
-        for (var y = 0; y < BoardState.GridSize; y++)
+        for (int y = 0; y < BoardState.GridSize; y++)
         {
-            for (var x = 0; x < BoardState.GridSize; x++)
+            for (int x = 0; x < BoardState.GridSize; x++)
             {
                 if (board.IsOccupied(x, y))
                 {
@@ -143,17 +149,12 @@ public partial class Main : Node2D
         }
 
         // Placement preview on hovered cell.
-        if (!gameOver && selectedSlot >= 0 && tray[selectedSlot] is { } selectedPiece
-            && hoverCell is { } hover && board.CanPlace(selectedPiece, hover.X, hover.Y))
+        if (!gameOver && selectedSlot >= 0 && tray[selectedSlot] is { } selectedPiece && hoverCell is { } hover)
         {
-            var previewColor = new Color(0.3f, 0.8f, 0.4f, 0.5f);
+            Color previewColor = board.CanPlace(selectedPiece, hover.X, hover.Y)
+                ? new Color(0.3f, 0.8f, 0.4f, 0.5f)
+                : new Color(0.9f, 0.3f, 0.3f, 0.5f);
             DrawPiecePreview(selectedPiece, hover.X, hover.Y, previewColor);
-        }
-        else if (!gameOver && selectedSlot >= 0 && tray[selectedSlot] is { } invalidPiece
-                 && hoverCell is { } invalidHover && !board.CanPlace(invalidPiece, invalidHover.X, invalidHover.Y))
-        {
-            var invalidColor = new Color(0.9f, 0.3f, 0.3f, 0.5f);
-            DrawPiecePreview(invalidPiece, invalidHover.X, invalidHover.Y, invalidColor);
         }
 
         DrawTray();
@@ -190,7 +191,7 @@ public partial class Main : Node2D
 
         var trayTop = boardOrigin.Y + boardSize + margin;
         var slotWidth = (viewportSize.X - margin * 2f) / TraySlots;
-        for (var i = 0; i < TraySlots; i++)
+        for (int i = 0; i < TraySlots; i++)
         {
             trayRects[i] = new Rect2(
                 new Vector2(margin + slotWidth * i, trayTop),
@@ -203,7 +204,7 @@ public partial class Main : Node2D
 
     private void RefillTray()
     {
-        for (var i = 0; i < TraySlots; i++)
+        for (int i = 0; i < TraySlots; i++)
         {
             tray[i] = PieceCatalog.GetByIndex(random.Next(PieceCatalog.All.Count));
         }
@@ -245,12 +246,14 @@ public partial class Main : Node2D
             return null;
         }
 
-        return new Vector2I((int)(local.X / cellSize), (int)(local.Y / cellSize));
+        int cellX = Math.Clamp((int)(local.X / cellSize), 0, BoardState.GridSize - 1);
+        int cellY = Math.Clamp((int)(local.Y / cellSize), 0, BoardState.GridSize - 1);
+        return new Vector2I(cellX, cellY);
     }
 
     private int SlotAtPosition(Vector2 position)
     {
-        for (var i = 0; i < TraySlots; i++)
+        for (int i = 0; i < TraySlots; i++)
         {
             if (trayRects[i].HasPoint(position))
             {
@@ -275,10 +278,10 @@ public partial class Main : Node2D
         var selectedColor = new Color(0.95f, 0.65f, 0.2f);
         var pieceColor = new Color(0.95f, 0.65f, 0.2f);
 
-        for (var i = 0; i < TraySlots; i++)
+        for (int i = 0; i < TraySlots; i++)
         {
-            var rect = trayRects[i];
-            var color = i == selectedSlot ? selectedColor : slotColor;
+            Rect2 rect = trayRects[i];
+            Color color = i == selectedSlot ? selectedColor : slotColor;
             DrawRect(rect, color, filled: false, width: 2f);
 
             if (tray[i] is not { } piece)
@@ -286,17 +289,17 @@ public partial class Main : Node2D
                 continue;
             }
 
-            // Fit the piece inside the slot with padding.
+            // Fit the piece inside the slot.
             const float padding = 24f;
-            var scale = MathF.Min(
-                (rect.Size.X - padding * 2f) / (piece.Width * BoardState.GridSize / 4f),
-                (rect.Size.Y - padding * 2f) / (piece.Height * BoardState.GridSize / 4f)
+            float scale = MathF.Min(
+                (rect.Size.X - padding * 2f) / piece.Width,
+                (rect.Size.Y - padding * 2f) / piece.Height
             );
-            scale = MathF.Min(scale, cellSize * 0.8f);
+            scale = MathF.Min(scale, cellSize * 0.7f);
 
-            var pieceW = piece.Width * scale;
-            var pieceH = piece.Height * scale;
-            var origin = rect.GetCenter() - new Vector2(pieceW, pieceH) * 0.5f;
+            float pieceW = piece.Width * scale;
+            float pieceH = piece.Height * scale;
+            Vector2 origin = rect.GetCenter() - new Vector2(pieceW, pieceH) * 0.5f;
 
             foreach (var (dx, dy) in piece.Cells)
             {
