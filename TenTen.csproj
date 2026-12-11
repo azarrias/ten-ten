@@ -6,5 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Content Include="AGENTS.md" />
+    <Content Include="scripts\smoke.ps1" />
+    <Content Include="scripts\smoke.sh" />
   </ItemGroup>
 </Project>
