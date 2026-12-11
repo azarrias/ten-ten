@@ -23,3 +23,44 @@ mono_crash.*.json
 *.exe
 # Uncomment if your project does not version PCK files as runtime dependencies.
 # *.pck
+
+# Rider-specific ignores
+.idea
+*.DotSettings.user
+
+# Visual Studio-specific ignores
+.vs/
+*.user
+*.suo
+
+# VS Code-specific ignores
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Android build template from Project > Install Android Build Template
+/android/
+
+# Exported builds
+/builds/
+
+# macOS Finder metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows Explorer thumbnails and folder settings
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# Linux editor backups, file manager metadata and trash
+*~
+.directory
+.Trash-*
+.fuse_hidden*
+.nfs*
