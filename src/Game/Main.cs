@@ -29,15 +29,17 @@ public partial class Main : Node2D
         DrawRect(new Rect2(boardOrigin, new Vector2(boardSize, boardSize)), new Color(0.16f, 0.18f, 0.22f));
 
         var gridColor = new Color(0.25f, 0.28f, 0.34f);
-        for (int i = 0; i <= GridSize; i++)
+        for (var i = 0; i <= GridSize; i++)
         {
-            float offset = i * cellSize;
+            var offset = i * cellSize;
+            
             DrawLine(
                 boardOrigin + new Vector2(offset, 0f),
                 boardOrigin + new Vector2(offset, boardSize),
                 gridColor,
                 1f
             );
+            
             DrawLine(
                 boardOrigin + new Vector2(0f, offset),
                 boardOrigin + new Vector2(boardSize, offset),
@@ -60,8 +62,8 @@ public partial class Main : Node2D
         const float hudHeight = 120f;
         const float trayHeight = 240f;
 
-        float maxBoardW = MathF.Max(0f, viewportSize.X - margin * 2f);
-        float maxBoardH = MathF.Max(0f, viewportSize.Y - hudHeight - trayHeight - margin * 3f);
+        var maxBoardW = MathF.Max(0f, viewportSize.X - margin * 2f);
+        var maxBoardH = MathF.Max(0f, viewportSize.Y - hudHeight - trayHeight - margin * 3f);
         boardSize = MathF.Min(maxBoardW, maxBoardH);
         cellSize = boardSize / GridSize;
 
