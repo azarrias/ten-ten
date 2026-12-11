@@ -35,4 +35,6 @@
 - Keep diffs small; do not rewrite whole systems unprompted.
 - Run `dotnet build` after `.cs` edits.
 - Run `./scripts/smoke.sh` after changing startup, autoloads, or the main scene.
-- If `dotnet build` fails twice in a row on a Godot API, stop and report the missing symbol instead of guessing.
+- If `dotnet build` fails twice in a row on a Godot API, stop your turn immediately and ask for the exact signature.
+- Do not inspect DLLs, NuGet caches, or write temp scripts to probe Godot APIs; I will check them in Rider.
+
