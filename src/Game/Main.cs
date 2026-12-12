@@ -352,23 +352,25 @@ public partial class Main : Node2D
 
         var font = ThemeDB.FallbackFont;
         const float messageY = 0.4f;
+        const float margin = 24f;
+        float textWidth = MathF.Max(0f, viewportSize.X - margin * 2f);
 
         DrawString(
             font,
-            new Vector2(viewportSize.X * 0.5f, viewportSize.Y * messageY),
+            new Vector2(margin, viewportSize.Y * messageY),
             "¡Fin del juego!",
             HorizontalAlignment.Center,
-            viewportSize.X,
+            textWidth,
             48,
             Colors.White
         );
 
         DrawString(
             font,
-            new Vector2(viewportSize.X * 0.5f, viewportSize.Y * messageY + 70f),
+            new Vector2(margin, viewportSize.Y * messageY + 70f),
             "Toca en cualquier lugar para reiniciar.",
             HorizontalAlignment.Center,
-            viewportSize.X,
+            textWidth,
             28,
             new Color(0.9f, 0.9f, 0.92f)
         );
