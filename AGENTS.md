@@ -22,7 +22,7 @@
 ## Frozen game rules
 - 10x10 grid; pieces do not rotate.
 - Clear full rows and columns simultaneously based on the board state right after placement.
-- Input v1: click a tray piece, then click target origin cell (no drag-and-drop yet).
+- Input: press a tray slot to drag; lift piece above pointer, snap target cell from piece center, place on release.
 
 ## Failure semantics
 - Treat missing required `[Export]` refs and scene nodes as bugs: fail fast in `_Ready()` (e.g. `GetNode<T>()` or `ArgumentNullException.ThrowIfNull()`).

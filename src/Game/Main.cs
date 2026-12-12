@@ -12,7 +12,9 @@ public partial class Main : Node2D
     private readonly Random random = new();
     private readonly PieceShape?[] tray = new PieceShape?[TraySlots];
 
-    private int selectedSlot = -1;
+    private int dragSlot = -1;
+    private Vector2 dragPointer;
+    private Vector2I? dragTargetCell;
     private bool gameOver;
     private string statusMessage = "";
     private int score;
@@ -24,7 +26,6 @@ public partial class Main : Node2D
     private float hudHeight = 120f;
     private readonly Rect2[] trayRects = new Rect2[TraySlots];
 
-    private Vector2I? hoverCell;
 
     public override void _Ready()
     {
@@ -40,71 +41,98 @@ public partial class Main : Node2D
 
     public override void _Input(InputEvent @event)
     {
-        if (@event is InputEventMouseMotion motion)
-        {
-            Vector2I? newHover = selectedSlot >= 0 ? CellAtPosition(motion.Position) : null;
-            if (newHover != hoverCell)
-            {
-                hoverCell = newHover;
-                QueueRedraw();
-            }
-
-            return;
-        }
-
-        if (@event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
-        {
-            return;
-        }
-
         if (gameOver)
         {
-            Restart();
-            return;
-        }
-
-        var slot = SlotAtPosition(click.Position);
-        if (slot >= 0)
-        {
-            if (tray[slot] is not null)
+            if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
             {
-                selectedSlot = slot;
-                QueueRedraw();
+                Restart();
             }
 
             return;
         }
 
-        if (selectedSlot < 0 || tray[selectedSlot] is not { } piece)
+        if (@event is InputEventMouseMotion motion)
+        {
+            if (dragSlot < 0)
+            {
+                return;
+            }
+
+            dragPointer = motion.Position;
+            UpdateDragTarget();
+            QueueRedraw();
+            return;
+        }
+
+        if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Left } button)
         {
             return;
         }
 
-        var cell = CellAtPosition(click.Position);
-        if (cell is not { } origin)
+        if (button.Pressed)
         {
-            return;
+            if (dragSlot >= 0)
+            {
+                return;
+            }
+
+            int slot = SlotAtPosition(button.Position);
+            if (slot >= 0 && tray[slot] is not null)
+            {
+                StartDrag(slot, button.Position);
+            }
+        }
+        else if (dragSlot >= 0)
+        {
+            EndDrag();
+        }
+    }
+
+    private void StartDrag(int slot, Vector2 pointer)
+    {
+        dragSlot = slot;
+        dragPointer = pointer;
+        UpdateDragTarget();
+        QueueRedraw();
+    }
+
+    private void UpdateDragTarget()
+    {
+        dragTargetCell = CellAtPosition(DragPieceCenter());
+    }
+
+    private Vector2 DragPieceCenter() =>
+        dragPointer + Vector2.Up * (1.5f * cellSize);
+
+    private void EndDrag()
+    {
+        int slot = dragSlot;
+        var piece = tray[slot];
+        bool placed = false;
+
+        if (dragTargetCell is { } target && board.CanPlace(piece, target.X, target.Y))
+        {
+            int cleared = board.Place(piece, target.X, target.Y);
+            score += piece.Cells.Count + cleared * 10;
+            tray[slot] = null;
+            placed = true;
         }
 
-        if (!board.CanPlace(piece, origin.X, origin.Y))
-        {
-            return;
-        }
+        dragSlot = -1;
+        dragTargetCell = null;
 
-        int cleared = board.Place(piece, origin.X, origin.Y);
-        score += piece.Cells.Count + cleared * 10;
-        tray[selectedSlot] = null;
-        selectedSlot = -1;
-
-        if (tray[0] is null && tray[1] is null && tray[2] is null)
+        if (placed)
         {
-            RefillTray();
-        }
+            if (tray[0] is null && tray[1] is null && tray[2] is null)
+            {
+                RefillTray();
+            }
 
-        if (!board.HasAnyValidMove(RemainingPieces()))
-        {
-            gameOver = true;
-            statusMessage = "Fin del juego. Toca para reiniciar.";
+            if (!board.HasAnyValidMove(RemainingPieces()))
+            {
+                gameOver = true;
+                statusMessage = "Fin del juego. Toca para reiniciar.";
+            }
         }
 
         QueueRedraw();
@@ -148,13 +176,18 @@ public partial class Main : Node2D
             }
         }
 
-        // Placement preview on hovered cell.
-        if (!gameOver && selectedSlot >= 0 && tray[selectedSlot] is { } selectedPiece && hoverCell is { } hover)
+        // Drag preview and dragged piece.
+        if (dragSlot >= 0 && tray[dragSlot] is { } draggedPiece)
         {
-            Color previewColor = board.CanPlace(selectedPiece, hover.X, hover.Y)
-                ? new Color(0.3f, 0.8f, 0.4f, 0.5f)
-                : new Color(0.9f, 0.3f, 0.3f, 0.5f);
-            DrawPiecePreview(selectedPiece, hover.X, hover.Y, previewColor);
+            if (dragTargetCell is { } target)
+            {
+                Color previewColor = board.CanPlace(draggedPiece, target.X, target.Y)
+                    ? new Color(0.3f, 0.8f, 0.4f, 0.5f)
+                    : new Color(0.9f, 0.3f, 0.3f, 0.5f);
+                DrawPiecePreview(draggedPiece, target.X, target.Y, previewColor);
+            }
+
+            DrawDraggedPiece(draggedPiece);
         }
 
         DrawTray();
@@ -213,7 +246,8 @@ public partial class Main : Node2D
     private void Restart()
     {
         board.Clear();
-        selectedSlot = -1;
+        dragSlot = -1;
+        dragTargetCell = null;
         gameOver = false;
         statusMessage = "";
         score = 0;
@@ -272,19 +306,35 @@ public partial class Main : Node2D
         }
     }
 
+    private void DrawDraggedPiece(PieceShape piece)
+    {
+        Vector2 pieceCenter = DragPieceCenter();
+        Vector2 topLeft = pieceCenter - new Vector2(piece.Width, piece.Height) * (cellSize * 0.5f);
+        var pieceColor = new Color(0.95f, 0.65f, 0.2f);
+
+        foreach (var (dx, dy) in piece.Cells)
+        {
+            DrawRect(
+                new Rect2(
+                    topLeft + new Vector2(dx, dy) * cellSize + new Vector2(2f, 2f),
+                    new Vector2(cellSize - 4f, cellSize - 4f)
+                ),
+                pieceColor
+            );
+        }
+    }
+
     private void DrawTray()
     {
         var slotColor = new Color(0.16f, 0.18f, 0.22f);
-        var selectedColor = new Color(0.95f, 0.65f, 0.2f);
         var pieceColor = new Color(0.95f, 0.65f, 0.2f);
 
         for (int i = 0; i < TraySlots; i++)
         {
             Rect2 rect = trayRects[i];
-            Color color = i == selectedSlot ? selectedColor : slotColor;
-            DrawRect(rect, color, filled: false, width: 2f);
+            DrawRect(rect, slotColor, filled: false, width: 2f);
 
-            if (tray[i] is not { } piece)
+            if (i == dragSlot || tray[i] is not { } piece)
             {
                 continue;
             }
